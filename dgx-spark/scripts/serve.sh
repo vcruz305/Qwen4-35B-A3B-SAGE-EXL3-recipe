@@ -16,9 +16,9 @@ case "$CACHE_MODE" in
   FP16|Q8|Q6|Q4) ;;
   *) die "bad CACHE_MODE=$CACHE_MODE (FP16, Q8, Q6 or Q4)" ;;
 esac
-case "$DRAFT" in mtp|off) ;; *) die "bad DRAFT=$DRAFT (mtp or off)" ;; esac
-if (( MAX_BATCH_SIZE > 1 )) && [[ "$DRAFT" == mtp ]]; then
-  echo "NOTE: MAX_BATCH_SIZE=$MAX_BATCH_SIZE with DRAFT=mtp: concurrency benchmarks in this recipe use DRAFT=off."
+case "$DRAFT" in dflash2|mtp|off) ;; *) die "bad DRAFT=$DRAFT (dflash2, mtp or off)" ;; esac
+if (( MAX_BATCH_SIZE > 1 )) && [[ "$DRAFT" != off ]]; then
+  echo "NOTE: MAX_BATCH_SIZE=$MAX_BATCH_SIZE with DRAFT=$DRAFT: concurrency benchmarks in this recipe use DRAFT=off."
 fi
 case "$HOST" in 127.0.0.1|127.0.0.2) DISABLE_AUTH=true ;; *) DISABLE_AUTH=false ;; esac
 
@@ -44,8 +44,12 @@ sampling:
   temperature: {override: $TEMPERATURE, force: false}
 YAML
 )
-# Qwen4-35B-A3B ships an in-pack MTP head: draft_mode is mtp (no separate drafter repo).
-if [[ "$DRAFT" == mtp ]]; then
+if [[ "$DRAFT" == dflash2 ]]; then
+  CONFIG+=$'\n'"draft_model:"$'\n'"  draft_mode: model"$'\n'"  draft_model_dir: $RUN_DIR/models"$'\n'"  draft_model_name: $DRAFT_NAME"
+  if (( SPARSE_DRAFT_HEAD > 0 )); then
+    CONFIG+=$'\n'"  sparse_draft_head: $SPARSE_DRAFT_HEAD"
+  fi
+elif [[ "$DRAFT" == mtp ]]; then
   CONFIG+=$'\n'"draft_model:"$'\n'"  draft_mode: mtp"
 fi
 
@@ -66,6 +70,9 @@ fi
 
 [[ -x "$PY" ]] || die "run scripts/setup.sh first"
 [[ -f "$MODEL_DIR/config.json" ]] || die "pack not found at $MODEL_DIR; run scripts/download_and_verify.sh"
+if [[ "$DRAFT" == dflash2 ]]; then
+  [[ -f "$DRAFT_DIR/config.json" ]] || die "DFlash2 drafter not found at $DRAFT_DIR; run scripts/download_and_verify.sh"
+fi
 if [[ -f "$RECIPE_HOME/.exl3_ref" && "$(cat "$RECIPE_HOME/.exl3_ref")" != "$EXL3_REF" ]]; then
   die "runtime was built at $(cat "$RECIPE_HOME/.exl3_ref"), env.sh pins $EXL3_REF; re-run scripts/setup.sh"
 fi
@@ -80,6 +87,9 @@ verify_runtime
 mkdir -p "$RUN_DIR/models"
 rm -f "$RUN_DIR/models/"* 2>/dev/null || true
 ln -sfn "$MODEL_DIR" "$RUN_DIR/models/$PACK_NAME"
+if [[ "$DRAFT" == dflash2 ]]; then
+  ln -sfn "$DRAFT_DIR" "$RUN_DIR/models/$DRAFT_NAME"
+fi
 echo "$CONFIG" > "$RUN_DIR/config.yml"
 
 ulimit -n 65536 2>/dev/null || ulimit -n "$(ulimit -Hn)" 2>/dev/null || true

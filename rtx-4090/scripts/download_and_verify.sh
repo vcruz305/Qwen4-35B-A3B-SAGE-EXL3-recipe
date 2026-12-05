@@ -88,11 +88,18 @@ run_pack() {
   fetch_one "$PACK_REPO" "$PACK_REV" "$MODELS_DIR/$PACK_NAME" "$RECIPE_ROOT/$SUMS_PACK" "$PACK_NAME"
 }
 
+run_draft() {
+  if [[ "${DRY_RUN:-0}" != 1 ]]; then check_disk 2; fi
+  fetch_one "$DRAFT_REPO" "$DRAFT_REV" "$DRAFT_DIR" "$RECIPE_ROOT/$SUMS_DRAFT" "$DRAFT_NAME"
+}
+
 if [[ "$MODE" == --all ]]; then
   run_pack 4.65bpw
   run_pack 3.27bpw
+  run_draft
 else
   run_pack "$QUANT"
+  if [[ "$DRAFT" == dflash2 ]]; then run_draft; fi
 fi
 
 echo "DOWNLOAD AND VERIFY DONE"

@@ -2,8 +2,9 @@
 # Pins, paths and settings for the Qwen4-35B-A3B EXL3 recipe, RTX 4090 (24 GB) folder.
 # Sourced by every script. Installs nothing. Override any value by exporting it before a script runs.
 #
-#   QUANT=3.27bpw|4.65bpw     target pack (default 3.27bpw — fits 262,144 context on 24 GB with Q4 KV)
-#   DRAFT=mtp|off             built-in MTP speculative head, or no drafting (default mtp)
+#   QUANT=3.27bpw|4.65bpw     target pack (default 3.27bpw — fits 262,144 context + DFlash2 on 24 GB with Q4 KV)
+#   DRAFT=dflash2|mtp|off     DFlash2 7-token drafter (default for 3.27bpw), built-in MTP (default for 4.65bpw), or off
+#   SPARSE_DRAFT_HEAD=32768   dynamic sparse draft vocab columns for DFlash2 (0 = full 248K head)
 #   EXL3_NGRAM_STREAM=1|0     1 streams the unquantized BF16 n-gram table from NVMe (default for 16-32 GB RAM);
 #                             0 holds it in host RAM (recommended on 64 GB+ RAM hosts)
 #
@@ -11,7 +12,7 @@
 
 # --- runtime pins -----------------------------------------------------------------------------
 export EXL3_REPO="${EXL3_REPO:-https://github.com/vcruz305/exllamav3.git}"
-export EXL3_REF="${EXL3_REF:-d526234122f18f54228aaac092c7f57ea9ed243d}"
+export EXL3_REF="${EXL3_REF:-63dc3d4651be74e84aceb502aa50ea44a39c2899}"
 export TABBY_REPO="${TABBY_REPO:-https://github.com/vcruz305/tabbyAPI.git}"
 export TABBY_REF="${TABBY_REF:-a2898191eed710b55066d699ce829a976b4b3272}"
 # PyTorch row for this folder: CUDA 12.8 toolkit, sm_89.
@@ -21,7 +22,16 @@ export CUDA_TAG="12.8"
 
 # --- packs ------------------------------------------------------------------------------------
 export QUANT="${QUANT:-3.27bpw}"
-export DRAFT="${DRAFT:-mtp}"
+if [[ -z "${DRAFT:-}" ]]; then
+  if [[ "$QUANT" == "4.65bpw" ]]; then DRAFT=mtp; else DRAFT=dflash2; fi
+fi
+export DRAFT
+export SPARSE_DRAFT_HEAD="${SPARSE_DRAFT_HEAD:-32768}"
+
+export DRAFT_REPO="RadixArk/Qwen4-35B-A3B-Dflash2"
+export DRAFT_REV="cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"
+export DRAFT_NAME="Qwen4-35B-A3B-Dflash2"
+export SUMS_DRAFT="SHA256SUMS.dflash2"
 
 select_quant() {
   case "$1" in
@@ -38,8 +48,8 @@ select_quant() {
 select_quant "$QUANT" || { echo "bad QUANT=$QUANT" >&2; exit 1; }
 
 case "$DRAFT" in
-  mtp|off) ;;
-  *) echo "bad DRAFT=$DRAFT (mtp or off)" >&2; exit 1 ;;
+  dflash2|mtp|off) ;;
+  *) echo "bad DRAFT=$DRAFT (dflash2, mtp or off)" >&2; exit 1 ;;
 esac
 export DRAFT
 
@@ -49,6 +59,7 @@ export RECIPE_ROOT="${RECIPE_ROOT:-$_RECIPE_ROOT}"
 export RECIPE_HOME="${RECIPE_HOME:-$HOME/qwen4-exl3}"        # venv, fork, TabbyAPI, run directory
 export MODELS_DIR="${MODELS_DIR:-$HOME/models}"              # each pack is a directory directly under this
 export MODEL_DIR="${MODEL_DIR:-$MODELS_DIR/$PACK_NAME}"      # the selected target pack
+export DRAFT_DIR="${DRAFT_DIR:-$MODELS_DIR/$DRAFT_NAME}"     # DFlash2 drafter directory (used when DRAFT=dflash2)
 export VENV="$RECIPE_HOME/.venv"
 export PY="$VENV/bin/python"
 export TORCH_EXTENSIONS_DIR="${TORCH_EXTENSIONS_DIR:-$RECIPE_HOME/torch_ext}"
@@ -65,10 +76,10 @@ unset PYTHONPATH
 export HOST="${HOST:-127.0.0.1}"                             # 127.0.0.2 when a WSL relay holds 127.0.0.1:PORT
 export PORT="${PORT:-8000}"
 # Per-request context. On a 24 GB card:
-#   3.27bpw fits full 262,144 context with Q4 KV (~18.6 GiB VRAM with MTP).
-#   4.65bpw fits at reduced context (default 65,536 with Q4 KV when QUANT=4.65bpw).
+#   3.27bpw fits full 262,144 context with Q4 KV (~20.3 GiB VRAM with DFlash2).
+#   4.65bpw fits at reduced context (default 32,768 with Q4 KV and MTP/off when QUANT=4.65bpw).
 if [[ -z "${MAX_SEQ_LEN:-}" ]]; then
-  if [[ "$QUANT" == "4.65bpw" ]]; then MAX_SEQ_LEN=65536; else MAX_SEQ_LEN=262144; fi
+  if [[ "$QUANT" == "4.65bpw" ]]; then MAX_SEQ_LEN=32768; else MAX_SEQ_LEN=262144; fi
 fi
 export MAX_SEQ_LEN
 export CACHE_SIZE="${CACHE_SIZE:-$MAX_SEQ_LEN}"              # KV pool: multiple of 256, >= MAX_SEQ_LEN

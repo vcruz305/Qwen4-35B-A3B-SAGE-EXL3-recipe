@@ -3,18 +3,19 @@
 # Sourced by every script. Installs nothing. Override any value by exporting it before a script runs.
 #
 #   QUANT=4.65bpw|3.27bpw     target pack (default 4.65bpw)
-#   DRAFT=mtp|off             built-in MTP speculative head, or no drafting (default mtp)
+#   DRAFT=dflash2|mtp|off     DFlash2 7-token drafter (default), built-in MTP head, or no drafting
+#   SPARSE_DRAFT_HEAD=32768   dynamic sparse draft vocab columns for DFlash2 (0 = full 248K head)
 #   EXL3_NGRAM_STREAM=0|1     0 holds the unquantized BF16 n-gram table in RAM (default on 121 GiB Spark);
 #                             1 streams it from disk
 #
 # Pack revisions are immutable pins. The SHA256SUMS files decide what the files must be.
 
 # --- runtime pins -----------------------------------------------------------------------------
-# ExLlamaV3 fork: commit registering Qwen4MoeForConditionalGeneration, row_dim=128 n-gram,
-# fused sigmoid GDN norm, one-row SiLU MoE, qwen4_moe_vision, and tokenizer-compat fallback.
+# ExLlamaV3 fork: Qwen4MoeForConditionalGeneration, row_dim=128 n-gram, fused sigmoid GDN norm,
+# one-row SiLU MoE, CoopMK on sm_80+, Qwen4Moe DFlash2 attn_input taps, QSA zero-sync, and tokenizer-compat.
 export EXL3_REPO="${EXL3_REPO:-https://github.com/vcruz305/exllamav3.git}"
-export EXL3_REF="${EXL3_REF:-d526234122f18f54228aaac092c7f57ea9ed243d}"
-# TabbyAPI fork, pinned commit (supports draft_mode: mtp and exllamav3 backend).
+export EXL3_REF="${EXL3_REF:-63dc3d4651be74e84aceb502aa50ea44a39c2899}"
+# TabbyAPI fork, pinned commit (supports draft_mode: model/mtp, sparse_draft_head, and exllamav3 backend).
 export TABBY_REPO="${TABBY_REPO:-https://github.com/vcruz305/tabbyAPI.git}"
 export TABBY_REF="${TABBY_REF:-a2898191eed710b55066d699ce829a976b4b3272}"
 # PyTorch row for this folder: aarch64 host, CUDA 13.0 toolkit, sm_121 (GB10).
@@ -24,7 +25,13 @@ export CUDA_TAG="13.0"
 
 # --- packs ------------------------------------------------------------------------------------
 export QUANT="${QUANT:-4.65bpw}"
-export DRAFT="${DRAFT:-mtp}"
+export DRAFT="${DRAFT:-dflash2}"
+export SPARSE_DRAFT_HEAD="${SPARSE_DRAFT_HEAD:-32768}"
+
+export DRAFT_REPO="RadixArk/Qwen4-35B-A3B-Dflash2"
+export DRAFT_REV="cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"
+export DRAFT_NAME="Qwen4-35B-A3B-Dflash2"
+export SUMS_DRAFT="SHA256SUMS.dflash2"
 
 # select_quant <4.65bpw|3.27bpw>: sets the target pack's repo, pinned revision, local name and checksum file.
 select_quant() {
@@ -42,8 +49,8 @@ select_quant() {
 select_quant "$QUANT" || { echo "bad QUANT=$QUANT" >&2; exit 1; }
 
 case "$DRAFT" in
-  mtp|off) ;;
-  *) echo "bad DRAFT=$DRAFT (mtp or off)" >&2; exit 1 ;;
+  dflash2|mtp|off) ;;
+  *) echo "bad DRAFT=$DRAFT (dflash2, mtp or off)" >&2; exit 1 ;;
 esac
 export DRAFT
 
@@ -53,6 +60,7 @@ export RECIPE_ROOT="${RECIPE_ROOT:-$_RECIPE_ROOT}"
 export RECIPE_HOME="${RECIPE_HOME:-$HOME/qwen4-exl3}"        # venv, fork, TabbyAPI, run directory
 export MODELS_DIR="${MODELS_DIR:-$HOME/models}"              # each pack is a directory directly under this
 export MODEL_DIR="${MODEL_DIR:-$MODELS_DIR/$PACK_NAME}"      # the selected target pack
+export DRAFT_DIR="${DRAFT_DIR:-$MODELS_DIR/$DRAFT_NAME}"     # DFlash2 drafter directory (used when DRAFT=dflash2)
 export VENV="$RECIPE_HOME/.venv"
 export PY="$VENV/bin/python"
 export TORCH_EXTENSIONS_DIR="${TORCH_EXTENSIONS_DIR:-$RECIPE_HOME/torch_ext}"
