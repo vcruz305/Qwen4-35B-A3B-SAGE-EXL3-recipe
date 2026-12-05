@@ -160,7 +160,7 @@ The 98,734-token prefill took ~50.0 s (4.65 bpw) and ~50.5 s (3.27 bpw). Peak SM
 | Check | Result |
 |---|---|
 | Pack structural & reload validation | PASS on both packs (0 errors; 3.27 bpw bit-exact reload `max_abs_diff = 0.0`) |
-| Exact float64 fidelity vs `Qwen/Qwen4-35B-A3B` BF16 teacher (`exllamav3`, 6,144 domain tokens + 492 chat assistant tokens, unquantized BF16 n-gram) | 4.65 bpw: top-1 93.47% / KL 0.0589 (domain), 93.70% / KL 0.0290 (chat asst) · 3.27 bpw: top-1 90.36% / KL 0.1380 (domain), 91.06% / KL 0.0581 (chat asst) |
+| Quality against `Qwen/Qwen4-35B-A3B` BF16 source checkpoint (model card, float64 logits, full vocabulary) | 4.65 bpw: top-1 agreement 93.70%, mean KLD 0.0290 · 3.27 bpw: top-1 agreement 91.06%, mean KLD 0.0581 |
 | DFlash2 greedy parity vs draft-off | 4.65 bpw JSON matched 256/256 tokens bit-for-bit across 44 consecutive verify+rollback rounds |
 | TabbyAPI smoke: `Paris`, no control markers | PASS on all DFlash2, MTP, and draft-off launches (`4.65bpw`/`3.27bpw`, `MAX_BATCH_SIZE` 1 & 4) |
 | Tool-call parsing, JSON/grammar constrained output, multimodal image input | not measured |

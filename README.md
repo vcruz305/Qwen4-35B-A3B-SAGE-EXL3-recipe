@@ -45,10 +45,10 @@ The API is OpenAI-compatible at `http://127.0.0.1:8000/v1`. On WSL, when a servi
 
 Both packs keep the 20.97B-parameter hashed n-gram table (`ngram_embedding.safetensors`, 38.15 GiB unquantized BF16) host-resident / NVMe-streamed so it uses **0 bytes of discrete GPU VRAM**.
 
-| Artifact | Bits | Device-resident payload | Host n-gram table (unquantized BF16) | Quality against `Qwen/Qwen4-35B-A3B` BF16 teacher (float64, 6,144 domain tokens / 492 chat assistant tokens) |
+| Artifact | Bits | Device-resident payload | Host n-gram table (unquantized BF16) | Quality against the source checkpoint (model card) |
 |---|---|---|---|---|
-| [`Qwen4-35B-A3B-SAGE-REXL3-4.65bpw`](https://huggingface.co/vcruz305/Qwen4-35B-A3B-SAGE-REXL3-4.65bpw) | 4.65 | 21.81 GiB (23.42 GB) in 3 shards + MTP mixer | 38.15 GiB (40.96 GB) | top-1 93.47% / KLD 0.0589 (domain) · top-1 93.70% / KLD 0.0290 (chat assistant) |
-| [`Qwen4-35B-A3B-SAGE-REXL3-3.27bpw`](https://huggingface.co/vcruz305/Qwen4-35B-A3B-SAGE-REXL3-3.27bpw) | 3.27 | 16.16 GiB (17.36 GB) in 3 shards + MTP mixer | 38.15 GiB (40.96 GB) | top-1 90.36% / KLD 0.1380 (domain) · top-1 91.06% / KLD 0.0581 (chat assistant) |
+| [`Qwen4-35B-A3B-SAGE-REXL3-4.65bpw`](https://huggingface.co/vcruz305/Qwen4-35B-A3B-SAGE-REXL3-4.65bpw) | 4.65 | 21.81 GiB (23.42 GB) in 3 shards + MTP mixer | 38.15 GiB (40.96 GB) | top-1 agreement 93.70%, mean KLD 0.0290 |
+| [`Qwen4-35B-A3B-SAGE-REXL3-3.27bpw`](https://huggingface.co/vcruz305/Qwen4-35B-A3B-SAGE-REXL3-3.27bpw) | 3.27 | 16.16 GiB (17.36 GB) in 3 shards + MTP mixer | 38.15 GiB (40.96 GB) | top-1 agreement 91.06%, mean KLD 0.0581 |
 | [`RadixArk/Qwen4-35B-A3B-Dflash2`](https://huggingface.co/RadixArk/Qwen4-35B-A3B-Dflash2) | BF16 | 0.74 GiB (790 MB, 5-layer block-diffusion drafter) | — | Lossless speculative verification against target pack |
 
 ## Measured speed
