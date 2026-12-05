@@ -128,7 +128,7 @@ try:
     if Qwen4MoeConfig.arch_string != "Qwen4MoeForConditionalGeneration":
         problems.append(f"Qwen4MoeConfig.arch_string is {Qwen4MoeConfig.arch_string!r}")
     entry = get_architectures().get("Qwen4MoeForConditionalGeneration")
-    arch_cls = entry.get("architecture_class") if isinstance(entry, dict) else entry
+    arch_cls = entry.get("model_class") if isinstance(entry, dict) else entry
     if arch_cls is not Qwen4MoeModel:
         problems.append("Qwen4MoeForConditionalGeneration is not registered in the architecture table")
     with open(q3vl.__file__, encoding="utf-8") as f:
