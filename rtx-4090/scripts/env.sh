@@ -120,10 +120,9 @@ try:
     import exllamav3.architecture.qwen3_vl as q3vl
     if Qwen4MoeConfig.arch_string != "Qwen4MoeForConditionalGeneration":
         problems.append(f"Qwen4MoeConfig.arch_string is {Qwen4MoeConfig.arch_string!r}")
-    registered = []
-    for v in get_architectures().values():
-        registered.extend(v if isinstance(v, (list, tuple, set)) else [v])
-    if Qwen4MoeModel not in registered:
+    entry = get_architectures().get("Qwen4MoeForConditionalGeneration")
+    arch_cls = entry.get("architecture_class") if isinstance(entry, dict) else entry
+    if arch_cls is not Qwen4MoeModel:
         problems.append("Qwen4MoeForConditionalGeneration is not registered in the architecture table")
     with open(q3vl.__file__, encoding="utf-8") as f:
         if "qwen4_moe_vision" not in f.read():
